@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Toko Gacor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-emerald-400 to-blue-500 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-8">
+        <div class="text-center mb-8">
+            <div class="text-5xl mb-3">&#128722;</div>
+            <h1 class="text-2xl font-bold text-gray-800">Toko Gacor</h1>
+            <p class="text-gray-400 text-sm mt-1">Masuk untuk mengelola barang</p>
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-600 mb-1">Username</label>
+            <input id="username" type="text" placeholder="admin"
+                class="w-full border border-gray-200 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm">
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-600 mb-1">Password</label>
+            <input id="password" type="password" placeholder="Password"
+                class="w-full border border-gray-200 p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm">
+        </div>
+
+        <button id="btn-login" onclick="doLogin()"
+            class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold p-3 rounded-lg transition text-sm">
+            Masuk
+        </button>
+
+        <div id="alert-box" class="hidden mt-4 p-3 rounded-lg text-sm text-center font-medium"></div>
+    </div>
+
+    <script>
+        if (localStorage.getItem('token_toko')) {
+            window.location.replace('index.html');
+        }
+
+        function doLogin() {
+            var username = document.getElementById('username').value.trim();
+            var password = document.getElementById('password').value.trim();
+            var btn = document.getElementById('btn-login');
+
+            if (!username || !password) {
+                tampilAlert('Username dan password wajib diisi!', 'yellow');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Memproses...';
+
+            fetch('http://localhost/PLATFORM/api-toko/login.php', {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password })
+            })
+            .then(function(res) {
+                return res.text();
+            })
+            .then(function(text) {
+                var hasil;
+                try {
+                    hasil = JSON.parse(text);
+                } catch(e) {
+                    throw new Error('Response bukan JSON: ' + text.substring(0, 100));
+                }
+                if (hasil.status === 'success') {
+                    localStorage.setItem('token_toko', hasil.token);
+                    tampilAlert('Login berhasil! Mengalihkan...', 'green');
+                    setTimeout(function() { window.location.replace('index.html'); }, 700);
+                } else {
+                    tampilAlert(hasil.pesan || 'Username atau password salah!', 'red');
+                    btn.disabled = false;
+                    btn.textContent = 'Masuk';
+                }
+            })
+            .catch(function(err) {
+                tampilAlert('Gagal terhubung ke server!', 'red');
+                btn.disabled = false;
+                btn.textContent = 'Masuk';
+                console.error(err);
+            });
+        }
+
+        function tampilAlert(pesan, warna) {
+            var box = document.getElementById('alert-box');
+            var colors = {
+                green: 'mt-4 p-3 rounded-lg text-sm text-center font-medium bg-emerald-50 text-emerald-700 border border-emerald-200',
+                red: 'mt-4 p-3 rounded-lg text-sm text-center font-medium bg-red-50 text-red-700 border border-red-200',
+                yellow: 'mt-4 p-3 rounded-lg text-sm text-center font-medium bg-yellow-50 text-yellow-700 border border-yellow-200'
+            };
+            box.className = colors[warna] || colors['red'];
+            box.textContent = pesan;
+            box.classList.remove('hidden');
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') doLogin();
+        });
+    </script>
+</body>
+</html>
